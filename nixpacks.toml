@@ -1,8 +1,18 @@
 [phases.setup]
-nixPkgs = ["nodejs_20", "ffmpeg"]
+nixPkgs = [
+  "nodejs_20",
+  "ffmpeg",
+  "python3",
+  "gcc",
+  "gnumake",
+  "pkg-config",
+  "libopus",
+  "rustc",
+  "cargo"
+]
 
 [phases.install]
-cmds = ["npm install --omit=dev"]
+cmds = ["npm install --omit=dev --unsafe-perm"]
 
 [start]
 cmd = "node index.js"
