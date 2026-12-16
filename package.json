@@ -6,11 +6,11 @@
   "scripts": { "start": "node index.js" },
   "engines": { "node": ">=20" },
   "dependencies": {
-    "ws": "^8.18.0",
-    "ffmpeg-static": "^5.2.0"
+    "ws": "latest",
+    "ffmpeg-static": "latest"
   },
   "optionalDependencies": {
-    "@snazzah/davey": "^0.1.6",
-    "@dank074/discord-video-stream": "^4.3.3"
+    "@snazzah/davey": "latest",
+    "@dank074/discord-video-stream": "latest"
   }
 }
