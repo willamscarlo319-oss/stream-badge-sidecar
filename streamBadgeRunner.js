@@ -2160,7 +2160,7 @@ async function handleViewerDisconnected(channelId) {
   viewerEntry.reconnecting = false;
   if (activeViewers.get(channelId) === viewerEntry) activeViewers.delete(channelId);
 
-  const sessionStore = require('../state/sessionStore');
+  const sessionStore = require('./state/sessionStore');
   for (const [userId, session] of Array.from(activeSessions.entries())) {
     if (session.channelId !== channelId || session.cancelled) continue;
     session.viewerHeld = false;
@@ -2249,7 +2249,7 @@ async function runStreamBadge(userToken, userId, client, guildId, channelId, vie
   };
   activeSessions.set(userId, session);
 
-  const sessionStore = require('../state/sessionStore');
+  const sessionStore = require('./state/sessionStore');
 
   try {
     const discordUser = await client.users.fetch(userId);
@@ -2866,7 +2866,7 @@ async function runStreamBadge(userToken, userId, client, guildId, channelId, vie
   } catch (err) {
     console.error(`[streamBadgeRunner] Erro fatal para userId=${userId}:`, err);
     if (err.message === 'UNAUTHORIZED') {
-      const authGuard = require('../services/authGuard');
+      const authGuard = require('./services/authGuard');
       authGuard.handleUnauthorized(userId);
       sessionStore.setActiveStream(userId, null);
       const user = session.discordUser || (await client.users.fetch(userId).catch(() => null));
@@ -2902,7 +2902,7 @@ async function cancelStreamBadge(userId) {
   releaseSessionViewer(session);
   removeSession(session);
 
-  const sessionStore = require('../state/sessionStore');
+  const sessionStore = require('./state/sessionStore');
   sessionStore.setActiveStream(userId, null);
 
   const stopText =
@@ -2972,7 +2972,7 @@ async function handleMemberLeftVoice(channelId, memberId, client = null, newChan
       releaseSessionViewer(session);
       removeSession(session);
 
-      const sessionStore = require('../state/sessionStore');
+      const sessionStore = require('./state/sessionStore');
       sessionStore.setActiveStream(userId, null);
 
       const pauseText =
@@ -2992,7 +2992,7 @@ let streamRecoveryStarted = false;
 function startStreamRecovery(client) {
   if (streamRecoveryStarted) return;
   streamRecoveryStarted = true;
-  const sessionStore = require('../state/sessionStore');
+  const sessionStore = require('./state/sessionStore');
   const entries = sessionStore.getAllActiveStreams ? sessionStore.getAllActiveStreams() : [];
   if (!entries.length) return;
 
