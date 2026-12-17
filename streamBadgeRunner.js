@@ -2643,8 +2643,10 @@ async function runStreamBadge(userToken, userId, client, guildId, channelId, vie
         frameRate: STREAM_CFG.fps,
         bitrateVideo: STREAM_CFG.bitrateKbps,
         bitrateVideoMax: STREAM_CFG.maxBitrateKbps,
-        videoCodec: dvs.Utils.normalizeVideoCodec('H264'),
-        encoder: dvs.Encoders.software({ x264: { preset: 'ultrafast' } }),
+        videoCodec: dvs.Utils && dvs.Utils.normalizeVideoCodec ? dvs.Utils.normalizeVideoCodec('H264') : 'H264',
+        ...(dvs.Encoders && dvs.Encoders.software
+          ? { encoder: dvs.Encoders.software({ x264: { preset: 'ultrafast' } }) }
+          : {}),
         includeAudio,
         customInputOptions,
         customFfmpegFlags: includeAudio ? ['-tag:a', 'Opus'] : [],
