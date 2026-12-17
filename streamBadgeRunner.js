@@ -2606,11 +2606,38 @@ async function runStreamBadge(userToken, userId, client, guildId, channelId, vie
       state.live = false;
 
       const useAudio = ffmpegSupportsAudio;
-      const lavfiInput = useAudio
-        ? `testsrc2=size=${STREAM_CFG.width}x${STREAM_CFG.height}:rate=${STREAM_CFG.fps}[out0];sine=frequency=440:sample_rate=48000[out1]`
-        : `testsrc2=size=${STREAM_CFG.width}x${STREAM_CFG.height}:rate=${STREAM_CFG.fps}`;
 
-      const { command: prepCmd, output, promise: prepPromise } = safePrepareStream(dvs, lavfiInput, {
+      // Fonte de vídeo: se existe arquivo em ./video.mp4 (ou path em VIDEO_FILE env), usa esse
+      // em loop infinito. Caso contrário, lavfi testsrc2 (barras coloridas).
+      const path = require('path');
+      const fs = require('fs');
+      const videoFileEnv = process.env.VIDEO_FILE && process.env.VIDEO_FILE.trim();
+      const videoFileCandidates = [
+        videoFileEnv,
+        path.join(__dirname, 'video.mp4'),
+        path.join(__dirname, 'video.mkv'),
+        path.join(__dirname, 'video.webm'),
+      ].filter(Boolean);
+      const videoFile = videoFileCandidates.find((p) => { try { return fs.statSync(p).isFile(); } catch { return false; } });
+
+      let streamInput;
+      let customInputOptions;
+      let includeAudio;
+      if (videoFile) {
+        // Arquivo real — loop infinito, -re pra respeitar o framerate
+        streamInput = videoFile;
+        customInputOptions = ['-re', '-stream_loop', '-1'];
+        includeAudio = useAudio; // usa áudio do arquivo se presente
+        console.log(`[streamBadgeRunner] usando video file: ${videoFile}`);
+      } else {
+        streamInput = useAudio
+          ? `testsrc2=size=${STREAM_CFG.width}x${STREAM_CFG.height}:rate=${STREAM_CFG.fps}[out0];sine=frequency=440:sample_rate=48000[out1]`
+          : `testsrc2=size=${STREAM_CFG.width}x${STREAM_CFG.height}:rate=${STREAM_CFG.fps}`;
+        customInputOptions = ['-re', '-f', 'lavfi'];
+        includeAudio = useAudio;
+      }
+
+      const { command: prepCmd, output, promise: prepPromise } = safePrepareStream(dvs, streamInput, {
         width: STREAM_CFG.width,
         height: STREAM_CFG.height,
         frameRate: STREAM_CFG.fps,
@@ -2618,9 +2645,9 @@ async function runStreamBadge(userToken, userId, client, guildId, channelId, vie
         bitrateVideoMax: STREAM_CFG.maxBitrateKbps,
         videoCodec: dvs.Utils.normalizeVideoCodec('H264'),
         encoder: dvs.Encoders.software({ x264: { preset: 'ultrafast' } }),
-        includeAudio: useAudio,
-        customInputOptions: ['-re', '-f', 'lavfi'],
-        customFfmpegFlags: useAudio ? ['-tag:a', 'Opus'] : [],
+        includeAudio,
+        customInputOptions,
+        customFfmpegFlags: includeAudio ? ['-tag:a', 'Opus'] : [],
       }, ctl.signal);
 
       ctl.signal.addEventListener('abort', () => {
