@@ -1279,10 +1279,12 @@ class WatcherVoiceLink {
     const idx = clean.indexOf(':');
     const host = idx === -1 ? clean : clean.slice(0, idx);
     const port = idx === -1 ? '' : clean.slice(idx + 1);
+    // Discord Voice Gateway: v=4 é estável; v=8 exige DAVE E2EE handshake (nem sempre disponível).
+    const v = this.useV8 ? 8 : 4;
     if (this.keepPort && port && port !== '80' && port !== '443') {
-      return `wss://${host}:${port}/?v=8`;
+      return `wss://${host}:${port}/?v=${v}`;
     }
-    return `wss://${host}/?v=8`;
+    return `wss://${host}/?v=${v}`;
   }
 
   connect() {
