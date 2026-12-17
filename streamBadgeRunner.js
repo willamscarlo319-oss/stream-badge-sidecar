@@ -1279,15 +1279,37 @@ class WatcherVoiceLink {
     const idx = clean.indexOf(':');
     const host = idx === -1 ? clean : clean.slice(0, idx);
     const port = idx === -1 ? '' : clean.slice(idx + 1);
-    // Discord Voice Gateway: v=4 é estável; v=8 exige DAVE E2EE handshake (nem sempre disponível).
-    const v = this.useV8 ? 8 : 4;
+    // Cascade de versões Voice Gateway: cada falha (connect 404 / close 1006 / timeout)
+    // incrementa _vIdx pra próxima tentativa testar outra versão.
+    // v=8 exige DAVE (@snazzah/davey). v=7 é estável sem DAVE. v=4/5 legacy.
+    const versions = [7, 8, 5, 4];
+    const v = versions[(this._vIdx || 0) % versions.length];
     if (this.keepPort && port && port !== '80' && port !== '443') {
       return `wss://${host}:${port}/?v=${v}`;
     }
     return `wss://${host}/?v=${v}`;
   }
 
-  connect() {
+  async connect() {
+    if (this.destroyed) throw new Error('VoiceLink destruído');
+    // Cascade de versões: 4 tentativas (v=7,8,5,4). Se uma falha com 404/404-like,
+    // incrementa _vIdx e tenta de novo até alguma versão responder.
+    this._vIdx = this._vIdx || 0;
+    const maxTries = 4;
+    for (let attempt = 0; attempt < maxTries; attempt++) {
+      try {
+        await this._connectOnce();
+        return;
+      } catch (err) {
+        const msg = String(err && err.message || err);
+        // Só cascata em erro de versão (404, protocol error, 1002). Outros erros param.
+        if (!/404|protocol|Unexpected server response|1002/i.test(msg) || attempt + 1 >= maxTries) throw err;
+        this._vIdx++;
+      }
+    }
+  }
+
+  _connectOnce() {
     return new Promise((resolve, reject) => {
       if (this.destroyed) return reject(new Error('VoiceLink destruído'));
 
